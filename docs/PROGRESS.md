@@ -9,11 +9,11 @@
 - [x] Configure .gitignore
 - [x] Install Streamlit and pytest
 - [x] Verify Streamlit installation
-- [ ] Complete dependency snapshot and initial commit
-- [ ] Identify faulty open-source pipelines
-- [ ] Develop incident submission application
-- [ ] Develop Bronze layer
-- [ ] Develop Silver layer
+- [x] Complete dependency snapshot and initial commit
+- [x] Identify faulty open-source pipelines
+- [x] Develop incident submission application
+- [x] Develop Bronze layer
+- [x] Develop Silver layer
 
 ## Week 2: December 28–January 3
 
