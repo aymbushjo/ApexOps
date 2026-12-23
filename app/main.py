@@ -1,4 +1,6 @@
 import streamlit as st
+from app.incident import create_incident
+
 
 # Configure the application
 st.set_page_config(
@@ -14,6 +16,7 @@ st.caption("AI-Powered Pipeline Diagnostics and Repair Validation")
 st.divider()
 
 st.subheader("New Investigation")
+
 
 # Collect incident information
 with st.form("incident_form"):
@@ -38,22 +41,69 @@ with st.form("incident_form"):
         type="primary"
     )
 
-# Basic input validation
+
+# Process the submitted incident
 if submitted:
 
-    if not repo_url.strip():
-        st.error("Please enter a GitHub repository URL.")
-
-    elif log_file is None:
+    if log_file is None:
         st.error("Please upload a pipeline log file.")
 
-    elif log_file.size == 0:
-        st.error("The uploaded log file is empty.")
-
     else:
-        st.success("Required inputs received.")
-        st.info("Investigation processing is not connected yet.")
-        st.write("Repository:", repo_url)
-        st.write("Commit SHA:", commit_sha or "Not provided")
-        st.write("Log file:", log_file.name)
-        st.write("File size:", log_file.size, "bytes")
+
+        try:
+            # Pass the user inputs to the backend
+            incident = create_incident(
+                repo_url=repo_url,
+                commit_sha=commit_sha,
+                log_name=log_file.name,
+                log_content=log_file.getvalue()
+            )
+
+            # Display successful submission
+            st.success("Incident created successfully!")
+
+            st.subheader("Incident Details")
+
+            st.write(
+                "Incident ID:",
+                incident["incident_id"]
+            )
+
+            st.write(
+                "Repository:",
+                incident["repository_url"]
+            )
+
+            st.write(
+                "Commit SHA:",
+                incident["commit_sha"] or "Not provided"
+            )
+
+            st.write(
+                "Submitted At:",
+                incident["submitted_at"]
+            )
+
+            st.write(
+                "File Size:",
+                incident["log_size_bytes"],
+                "bytes"
+            )
+
+            st.write(
+                "Status:",
+                incident["status"]
+            )
+
+            st.info(
+                "Evidence has been stored. "
+                "Automated investigation is not connected yet."
+            )
+
+        # Handle invalid user inputs
+        except ValueError as error:
+            st.error(str(error))
+
+        # Handle file storage errors
+        except OSError:
+            st.error("Unable to store incident evidence.")
