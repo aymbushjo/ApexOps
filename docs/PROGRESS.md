@@ -17,8 +17,8 @@
 
 ## Week 2: December 28–January 3
 
-- [ ] Configure Apache Airflow
-- [ ] Develop investigation DAG
+- [x] Configure Apache Airflow
+- [x] Develop investigation DAG
 - [ ] Configure Ollama and OpenCode
 - [ ] Integrate GitHub MCP
 - [ ] Develop custom ApexOps MCP

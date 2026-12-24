@@ -1,0 +1,28 @@
+name: apexops
+
+services:
+  airflow:
+    image: apexops-airflow-spark:1.0
+    build: ./airflow
+    container_name: apexops-airflow
+    command: standalone
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+
+    volumes:
+      - airflow_state:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./pipelines:/workspace/pipelines:ro
+      - ./data/incoming:/workspace/incoming:ro
+      - ./data/bronze:/workspace/bronze
+      - ./data/silver:/workspace/silver
+
+    mem_limit: 4g
+    cpus: 2.0
+
+volumes:
+  airflow_state:
