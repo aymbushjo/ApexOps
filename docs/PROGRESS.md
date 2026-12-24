@@ -19,6 +19,11 @@
 
 - [x] Configure Apache Airflow
 - [x] Develop investigation DAG
+- [x] Airflow REST API client
+- [x] JWT authentication using environment variables
+- [x] Automatic DAG triggering from Streamlit
+- [x] Successful automated Bronze and Silver execution
+- [x] Streamlit investigation details and DAG run ID
 - [ ] Configure Ollama and OpenCode
 - [ ] Integrate GitHub MCP
 - [ ] Develop custom ApexOps MCP

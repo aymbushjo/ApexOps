@@ -1,5 +1,8 @@
 import streamlit as st
+import requests
+
 from app.incident import create_incident
+from app.airflow_client import trigger_investigation
 
 
 # Configure the application
@@ -8,6 +11,7 @@ st.set_page_config(
     page_icon="⚙️",
     layout="wide"
 )
+
 
 # Application heading
 st.title("ApexOps")
@@ -49,9 +53,9 @@ if submitted:
         st.error("Please upload a pipeline log file.")
 
     else:
-
         try:
-            # Pass the user inputs to the backend
+
+            # Store incident evidence
             incident = create_incident(
                 repo_url=repo_url,
                 commit_sha=commit_sha,
@@ -91,14 +95,57 @@ if submitted:
             )
 
             st.write(
-                "Status:",
+                "Evidence Status:",
                 incident["status"]
             )
 
-            st.info(
-                "Evidence has been stored. "
-                "Automated investigation is not connected yet."
-            )
+            # Automatically trigger Airflow
+            try:
+
+                with st.spinner("Triggering investigation..."):
+
+                    dag_run_id = trigger_investigation(
+                        incident["incident_id"]
+                    )
+
+                st.divider()
+
+                st.subheader("Investigation Details")
+
+                st.success(
+                    "Airflow investigation triggered successfully!"
+                )
+
+                st.write(
+                    "DAG Run ID:",
+                    dag_run_id
+                )
+
+                st.info(
+                    "Airflow has accepted the investigation. "
+                    "Monitor the workflow in the Airflow dashboard."
+                )
+
+                st.link_button(
+                    "Open Airflow Dashboard",
+                    "http://localhost:8080/dags/apexops_investigation"
+                )
+
+            # Handle Airflow errors separately
+            except (
+                requests.RequestException,
+                RuntimeError,
+                KeyError,
+                ValueError
+            ) as error:
+
+                st.warning(
+                    "Incident evidence has been stored, "
+                    "but the Airflow trigger could not be confirmed. "
+                    "Check Airflow before retrying."
+                )
+
+                st.caption(f"Error: {error}")
 
         # Handle invalid user inputs
         except ValueError as error:
