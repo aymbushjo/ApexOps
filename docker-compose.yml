@@ -20,6 +20,7 @@ services:
       - ./data/incoming:/workspace/incoming:ro
       - ./data/bronze:/workspace/bronze
       - ./data/silver:/workspace/silver
+      - ./data/investigations:/workspace/investigations
 
     mem_limit: 4g
     cpus: 2.0
