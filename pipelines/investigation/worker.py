@@ -1,3 +1,4 @@
+
 import json
 import os
 import time
@@ -6,6 +7,8 @@ from pathlib import Path
 from uuid import UUID
 
 from pipelines.investigation.investigate import investigate_incident
+
+from pipelines.gold.load import sync_gold
 
 
 # Locate project directory
@@ -18,14 +21,64 @@ REQUEST_DIR = INVESTIGATION_DIR / "requests"
 STATUS_DIR = INVESTIGATION_DIR / "status"
 
 
-def write_status(request_id, incident_id, state, error=None):
+def synchronize_gold():
+    """Synchronize completed records with PostgreSQL."""
+
+    try:
+
+        print("Synchronizing Gold layer...", flush=True)
+
+        result = sync_gold()
+
+        print(
+            "Gold-layer synchronization successful.",
+            flush=True
+        )
+
+        print(
+            "Investigation reports processed:",
+            result["investigations"],
+            flush=True
+        )
+
+        print(
+            "Repair decisions processed:",
+            result["repair_decisions"],
+            flush=True
+        )
+
+        return "success"
+
+    except Exception as error:
+
+        print(
+            f"Gold synchronization deferred: {type(error).__name__}",
+            flush=True
+        )
+
+        print(
+            "Local investigation records have been preserved.",
+            flush=True
+        )
+
+        return "pending"
+
+
+def write_status(
+    request_id,
+    incident_id,
+    state,
+    error=None,
+    gold_status=None
+):
     """Publish investigation completion status."""
 
     status = {
         "request_id": request_id,
         "incident_id": incident_id,
         "state": state,
-        "error": error
+        "error": error,
+        "gold_status": gold_status
     }
 
     status_path = STATUS_DIR / f"{request_id}.json"
@@ -63,11 +116,15 @@ def process_request(request_path):
         incident_id = str(UUID(request["incident_id"]))
 
         if request["request_id"] != request_id:
+
             raise ValueError("Request ID mismatch.")
 
         # Do not start expired requests
         if time.time() >= request["expires_at"]:
-            raise TimeoutError("Investigation request expired.")
+
+            raise TimeoutError(
+                "Investigation request expired."
+            )
 
         print(
             f"Processing incident: {incident_id}",
@@ -77,11 +134,15 @@ def process_request(request_path):
         # Execute the existing AI investigation
         investigate_incident(incident_id)
 
+        # Synchronize completed results with PostgreSQL
+        gold_status = synchronize_gold()
+
         # Notify Airflow of successful completion
         write_status(
             request_id,
             incident_id,
-            "success"
+            "success",
+            gold_status=gold_status
         )
 
         print(
@@ -110,16 +171,34 @@ def run_worker():
 
     # Verify GitHub authentication is available
     if not os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN"):
-        raise RuntimeError("GitHub token is not configured.")
+
+        raise RuntimeError(
+            "GitHub token is not configured."
+        )
 
     # Create shared directories
-    REQUEST_DIR.mkdir(parents=True, exist_ok=True)
+    REQUEST_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    STATUS_DIR.mkdir(parents=True, exist_ok=True)
+    STATUS_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    print("ApexOps investigation worker started.")
+    print(
+        "ApexOps investigation worker started.",
+        flush=True
+    )
 
-    print("Waiting for investigation requests...", flush=True)
+    # Synchronize previously saved local records on startup
+    synchronize_gold()
+
+    print(
+        "Waiting for investigation requests...",
+        flush=True
+    )
 
     while True:
 
@@ -135,7 +214,9 @@ def run_worker():
 if __name__ == "__main__":
 
     try:
+
         run_worker()
 
     except KeyboardInterrupt:
+
         print("\nInvestigation worker stopped.")

@@ -1,3 +1,4 @@
+
 name: apexops
 
 services:
@@ -25,5 +26,30 @@ services:
     mem_limit: 4g
     cpus: 2.0
 
+  gold_db:
+    image: postgres:16
+    container_name: apexops-postgres
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    environment:
+      POSTGRES_DB: apexops
+      POSTGRES_USER: apexops
+      POSTGRES_PASSWORD: ${APEXOPS_DB_PASSWORD:?Set APEXOPS_DB_PASSWORD in .env}
+
+    volumes:
+      - gold_state:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apexops -d apexops"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    mem_limit: 512m
+    cpus: 1.0
+
 volumes:
   airflow_state:
+  gold_state:
